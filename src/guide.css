@@ -1,0 +1,171 @@
+dialog:has(.handbook) {
+  width: min(860px, 94vw);
+  max-width: 96vw;
+  max-height: 90dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 22px 70px #08082238;
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: #0b0b265e;
+  backdrop-filter: blur(4px);
+}
+dialog .modal {
+  padding: 0 clamp(14px, 3vw, 34px) 25px;
+}
+.modal > .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  padding: 20px 0 14px;
+  background: var(--panel);
+  z-index: 2;
+}
+.modal .row h2 {
+  font-size: 20px;
+  margin: 0;
+}
+.modal button {
+  white-space: normal;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--sub);
+  padding: 6px;
+  border-radius: 7px;
+}
+.modal button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.modal button:hover:enabled,
+.modal button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.modal .guideTabs,
+.chapterNav {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.modal .guideTabs button,
+.modal .nextChapter {
+  font-weight: 620;
+  padding: 9px 12px;
+  color: var(--accent);
+  font-size: 14px;
+}
+.modal .guideTabs button[aria-pressed="false"] {
+  color: var(--muted);
+  background: none;
+}
+.chapterNav {
+  margin: 18px 0 0;
+}
+.chapterNav select,
+.chapterNav button {
+  min-width: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  height: 40px;
+  padding: 0 9px;
+}
+.chapterNav select {
+  flex: 1;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.handbook article {
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  margin: 18px 0 0;
+  padding: 20px 2px 6px;
+}
+.handbook article h3 {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 660;
+  font-size: 17px;
+  margin: 0;
+  line-height: 1.45;
+  letter-spacing: -0.02em;
+}
+.handbook article.chapter h3 {
+  font-size: clamp(20px, 3.8vw, 25px);
+}
+.handbook article p {
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--sub);
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.handbook .katex {
+  font-size: 1.12em;
+}
+.handbook .formula {
+  background: var(--bg);
+  font-size: 16px;
+  padding: 14px;
+  margin: 14px 0;
+  border-radius: 10px;
+  overflow-x: auto;
+}
+.handbook .katex-display {
+  margin: 0;
+  width: max-content;
+  min-width: 100%;
+}
+.handbook .try {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--tint);
+  padding: 16px;
+  border-radius: 10px;
+  margin-top: 20px;
+}
+.handbook .try svg {
+  color: var(--accent);
+  flex: none;
+  margin-top: 3px;
+}
+.handbook .try p {
+  margin: 0;
+  color: var(--text);
+}
+.modal .nextChapter {
+  display: flex;
+  margin: 14px 0 0 auto;
+  text-align: right;
+}
+@media (max-width: 600px) {
+  .handbook .formula {
+    font-size: 14px;
+    padding: 12px 6px;
+  }
+  .modal .guideTabs button {
+    font-size: 13px;
+    padding: 9px;
+  }
+  .handbook article p {
+    font-size: 14px;
+  }
+}

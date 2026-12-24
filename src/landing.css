@@ -1,0 +1,593 @@
+@import "./base.css";
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 20px;
+}
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--panel);
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+svg {
+  display: block;
+  flex-shrink: 0;
+}
+a,
+button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  color: inherit;
+  text-decoration: none;
+  font: inherit;
+  font-weight: 550;
+  transition: transform 0.18s;
+}
+button {
+  border: none;
+  background: none;
+  padding: 0;
+}
+a:hover,
+button:hover {
+  color: var(--accent);
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+.wrap {
+  width: min(1190px, 89%);
+  margin: auto;
+}
+header .wrap,
+footer .wrap,
+header nav,
+.tools,
+.buttons,
+.instrumentTitle,
+.axis,
+.adjust,
+.sectionHeading,
+.offline,
+.description h3 {
+  display: flex;
+  align-items: center;
+}
+header .wrap,
+footer .wrap,
+.axis,
+.sectionHeading,
+.description h3 {
+  justify-content: space-between;
+}
+header {
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  z-index: 1;
+}
+header .wrap {
+  height: 78px;
+  gap: 25px;
+}
+.brand {
+  font-size: 21px;
+  font-weight: 745;
+  letter-spacing: -0.9px;
+  gap: 11px;
+  white-space: nowrap;
+}
+header nav {
+  gap: 30px;
+  color: var(--sub);
+}
+.tools {
+  gap: 20px;
+  font-size: 13px;
+}
+.primary,
+.secondary {
+  padding: 0 23px;
+  min-height: 51px;
+  justify-content: center;
+  gap: 11px;
+  border-radius: 11px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.primary {
+  color: white;
+  background: #6645eb;
+  box-shadow: 0 6px 15px #5233e120;
+}
+.primary:hover {
+  color: white;
+  background: #5130dd;
+  transform: translateY(-2px);
+}
+.secondary {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.secondary:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+header .primary {
+  font-size: 13px;
+  min-height: 38px;
+  border-radius: 9px;
+  padding: 0 16px;
+}
+.hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at 85% 50%,
+      color-mix(in srgb, var(--accent) 15%, transparent),
+      transparent 55%
+    ),
+    linear-gradient(130deg, var(--panel), var(--bg));
+  border-bottom: 1px solid var(--line);
+}
+.field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--accent);
+  opacity: 0.11;
+  pointer-events: none;
+}
+.hero .wrap {
+  position: relative;
+  display: grid;
+  grid-template-columns: 46% 50%;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(66px, 6.65vw, 105px) 0;
+}
+.intro {
+  padding-bottom: 3px;
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.55px;
+  color: var(--accent);
+  font:
+    600 12px Mono,
+    monospace;
+  letter-spacing: 1.5px;
+}
+.kicker span {
+  background: var(--accent);
+  height: 2px;
+  width: 28px;
+}
+h1 {
+  font-size: clamp(62px, 6.1vw, 86px);
+  font-weight: 725;
+  letter-spacing: -0.071em;
+  line-height: 1.025;
+  margin: 24px 0;
+}
+h1 em {
+  font-style: normal;
+  color: var(--accent);
+  background: linear-gradient(110deg, var(--accent), #9460fa);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.intro p {
+  font-size: clamp(17px, 1.35vw, 19px);
+  color: var(--sub);
+  line-height: 1.63;
+  max-width: 455px;
+  letter-spacing: -0.32px;
+}
+.buttons {
+  gap: 14px;
+  margin-top: 34px;
+}
+.instrument {
+  min-width: 0;
+  background: radial-gradient(ellipse at center, #1d2245, #11152d 78%);
+  color: #eff1ff;
+  padding: 24px 29px 23px;
+  border: 1px solid #474661;
+  border-radius: 22px;
+  box-shadow:
+    0 30px 60px -22px #1e185b55,
+    0 6px 16px #281e5120;
+}
+.instrumentTitle {
+  gap: 10px;
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: -0.25px;
+}
+.instrumentTitle > svg {
+  color: #ae98ff;
+}
+.instrumentTitle span {
+  color: #a6aecf;
+  font:
+    500 12px Mono,
+    monospace;
+  margin-left: auto;
+}
+.instrumentTitle a,
+.instrument button {
+  color: #b4bdde;
+}
+.instrumentTitle a {
+  border-left: 1px solid #3c405d;
+  padding-left: 13px;
+  margin-left: 4px;
+}
+.instrument a:hover,
+.instrument button:hover {
+  color: #fff;
+}
+.eye {
+  margin-top: 24px;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid #343959;
+  border-radius: 5px;
+}
+.axis {
+  color: #a3adcd;
+  font:
+    11px Mono,
+    monospace;
+  margin: 7px 0 18px;
+}
+.adjust {
+  border-top: 1px solid #343952;
+  padding-top: 18px;
+  font-size: 13px;
+  font-weight: 500;
+  gap: 15px;
+}
+.adjust input {
+  min-width: 70px;
+  flex: 1;
+  appearance: none;
+  height: 5px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.adjust input::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #c2b0ff;
+  border: 2px solid #faf9ff;
+  box-shadow: 0 0 12px #a381ff88;
+}
+.adjust output {
+  color: #bcb0ff;
+  font:
+    600 13px Mono,
+    monospace;
+  min-width: 5ch;
+  text-align: right;
+}
+.modules {
+  padding: 68px 0 48px;
+}
+.sectionHeading {
+  margin-bottom: 26px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+h2 {
+  font-size: clamp(28px, 2.7vw, 37px);
+  letter-spacing: -0.055em;
+  font-weight: 675;
+}
+.sectionHeading p {
+  color: var(--muted);
+  font-size: 15px;
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 20px;
+}
+.experiment {
+  --color: var(--accent);
+  display: block;
+  min-width: 0;
+  grid-column: span 2;
+  border-radius: 17px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  background: var(--panel);
+}
+.experiment:nth-child(n + 4) {
+  grid-column: span 3;
+}
+.experiment:nth-child(2) {
+  --color: var(--teal);
+}
+.experiment:nth-child(3) {
+  --color: #e58825;
+}
+.experiment:nth-child(4) {
+  --color: #4781ef;
+}
+.experiment:nth-child(5) {
+  --color: #bb56ad;
+}
+.experiment:hover {
+  transform: translateY(-4px);
+  border-color: var(--color);
+  color: var(--color);
+}
+.art {
+  height: 127px;
+  color: var(--color);
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(
+        transparent 95%,
+        color-mix(in srgb, var(--color) 6%, transparent) 95%
+      )
+      0 0 / 100% 20px,
+    linear-gradient(
+        90deg,
+        transparent 95%,
+        color-mix(in srgb, var(--color) 6%, transparent) 95%
+      )
+      0 0 / 20px 100%,
+    color-mix(in srgb, var(--color) 6%, var(--panel));
+}
+.sketch {
+  width: 85%;
+  max-height: 99px;
+}
+.description {
+  padding: 22px 24px 25px;
+}
+h3 {
+  font-size: 20px;
+  letter-spacing: -0.7px;
+  font-weight: 650;
+  gap: 6px;
+}
+.description h3 svg {
+  color: var(--color);
+}
+.description p,
+.offline p {
+  font-size: 15px;
+  color: var(--sub);
+  font-weight: 420;
+  letter-spacing: -0.1px;
+  line-height: 1.6;
+  margin-top: 9px;
+}
+.offline .capture {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+}
+.offline {
+  position: relative;
+  gap: 25px;
+  padding: 35px 40px;
+  border-radius: 19px;
+  background: var(--tint);
+  margin-bottom: 68px;
+}
+.offline h2 {
+  font-size: 24px;
+}
+.offline p {
+  max-width: 650px;
+}
+.offline > svg {
+  color: var(--accent);
+}
+.offline a {
+  margin-left: auto;
+}
+footer {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+footer .wrap {
+  padding: 28px 0;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+footer a {
+  color: var(--sub);
+}
+@media (max-width: 1110px) {
+  header nav {
+    gap: 16px;
+    font-size: 13px;
+  }
+  .tools {
+    gap: 12px;
+  }
+  .wrap {
+    width: 92%;
+  }
+  .buttons a {
+    font-size: 14px;
+    padding: 0 16px;
+  }
+  .adjust {
+    gap: 8px;
+  }
+  .instrument {
+    padding: 19px;
+  }
+  .description {
+    padding: 18px;
+  }
+}
+@media (max-width: 950px) {
+  header nav a {
+    display: none;
+  }
+  header nav {
+    margin-left: auto;
+  }
+  .hero .wrap {
+    grid-template-columns: 1fr;
+    padding: 54px 0;
+    gap: 46px;
+    max-width: 645px;
+  }
+  .intro {
+    text-align: center;
+  }
+  .intro p {
+    margin: auto;
+    max-width: 540px;
+  }
+  .buttons,
+  .kicker {
+    justify-content: center;
+  }
+  h1 {
+    font-size: clamp(50px, 10vw, 76px);
+  }
+  .experiment:nth-child(n) {
+    grid-column: span 3;
+  }
+  .experiment:last-child {
+    grid-column: span 6;
+  }
+  .offline {
+    padding: 27px;
+  }
+}
+@media (max-width: 660px) {
+  .wrap {
+    width: 90%;
+  }
+  .brand {
+    font-size: 17px;
+    gap: 7px;
+  }
+  .brand svg {
+    width: 30px;
+    height: 30px;
+  }
+  header .wrap {
+    height: 64px;
+    gap: 14px;
+  }
+  .tools .primary {
+    display: none;
+  }
+  .kicker {
+    font-size: 10px;
+  }
+  .buttons {
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 25px;
+  }
+  .buttons a {
+    font-size: 13px;
+    min-height: 44px;
+    padding: 0 12px;
+    gap: 6px;
+  }
+  .hero .wrap {
+    padding: 40px 0;
+    gap: 34px;
+  }
+  .instrument {
+    padding: 16px;
+    border-radius: 16px;
+  }
+  .instrumentTitle {
+    font-size: 14px;
+  }
+  .adjust {
+    font-size: 11px;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .adjust input {
+    width: 80px;
+    min-width: 46px;
+  }
+  .adjust output {
+    font-size: 11px;
+  }
+  .intro p {
+    font-size: 16px;
+  }
+  .modules {
+    padding: 42px 0 26px;
+  }
+  .experiment:nth-child(n) {
+    grid-column: span 6;
+  }
+  .offline {
+    display: block;
+    margin-bottom: 40px;
+  }
+  .offline h2 {
+    margin-top: 14px;
+  }
+  .offline a {
+    margin-top: 19px;
+  }
+  footer .wrap {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  a,
+  button {
+    transition: none;
+  }
+}
+.experiment {
+  position: relative;
+}
+.experiment > a {
+  display: block;
+  color: inherit;
+  height: 100%;
+}
+.experiment .capture {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  color: var(--color);
+}
+.instrumentTitle .capture {
+  margin-right: -10px;
+}
