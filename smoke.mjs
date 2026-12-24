@@ -6,9 +6,12 @@ import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const directory = await mkdtemp(join(tmpdir(), "pulse-code-"));
-const file = join(directory, "run.html");
+const version = JSON.parse(await readFile("package.json", "utf8")).version;
+const fileName = "PulseCodeLab-v" + version + ".html";
+const file = join(directory, fileName);
 try {
-  await copyFile(resolve("dist/run.html"), file);
+  await copyFile(resolve("dist", fileName), file);
+  assert.deepEqual(await readFile(file), await readFile("dist/run.html"));
   const ctx = await browser.newContext({
     offline: true,
     viewport: { width: 1440, height: 1000 },
@@ -68,6 +71,45 @@ try {
     "16.3 kbit/s",
   ]);
   assert.equal(await control("Playback speed").inputValue(), "4");
+  await button("Mega").click();
+  assert.deepEqual((await values()).slice(0, 3), [
+    "4 Mbit/s",
+    "8 MBd",
+    "16.3 Mbit/s",
+  ]);
+  assert.match(await page.locator(".scopeBar").innerText(), /250 ns/);
+  assert.match(await page.locator(".fftControls").innerText(), /4 µs/);
+  assert.match(await page.locator("svg[aria-label=FFT]").textContent(), /MHz/);
+  await control("Modulation").selectOption("4");
+  await control("Bit rate").selectOption("100");
+  assert.equal(await control("Symbol rate").inputValue(), "50");
+  await control("Bandwidth").selectOption("25");
+  assert.equal((await values())[1], "50 MBd");
+  await inspect("mega");
+  await control("Symbol rate").selectOption("1000");
+  await control("Bandwidth").selectOption("500");
+  assert.equal((await values())[0], "2000 Mbit/s");
+  await inspect("fast");
+  await control("Modulation").selectOption("qam64");
+  await control("Bit rate").selectOption("100");
+  await control("Bandwidth per axis").selectOption({
+    label: "8.333 MHz · Nyquist",
+  });
+  assert.equal(
+    Number(await control("Bandwidth per axis").inputValue()),
+    100 / 12,
+  );
+  await control("Bandwidth per axis").selectOption("12.5");
+  assert.equal((await values())[0], "100 Mbit/s");
+  assert.match(await page.locator(".iqInfo").innerText(), /25 MHz/);
+  await control("Modulation").selectOption("qam16");
+  assert.ok(
+    Math.abs(Number(await control("Symbol rate").inputValue()) - 100 / 6) <
+      1e-8,
+  );
+  await button("Reset parameters").click();
+  await tab("Transmission").click();
+  await button("Reset parameters").click();
   await button("Noise n(t)").click();
   assert.equal(await page.locator(".noiseTrace").count(), 1);
   await button("Noise n(t)").click();
@@ -180,15 +222,24 @@ try {
   assert.equal((await values())[3], "50,00 %");
   await inspect("narrow");
   await tab("Impulsformung").click();
+  await button("Mega").click();
+  assert.equal((await values())[1], "250 ns");
   await inspect("pulse");
   await control("Impulsform").selectOption("rc");
   await control("Roll-off α").press("End");
   await tab("PCM").click();
+  await control("Bitrate").selectOption("64");
+  assert.equal(await control("Abtastrate").inputValue(), "16");
+  assert.equal(await control("Symbolrate").inputValue(), "32");
+  await control("Symbolrate").selectOption("16");
+  assert.equal(await control("Abtastrate").inputValue(), "8");
   await inspect("pcm");
   await control("Quantisierung").selectOption("mu");
   await control("Sinusfrequenz").press("End");
   await page.getByText(/Aliasing oder/).waitFor();
   await tab("Leitungscodes").click();
+  await control("Symbolrate").selectOption("100");
+  assert.equal((await values())[0], "100 Mbit/s");
   await inspect("line");
   await control("Leitungscode").selectOption("AMI");
   await tab("Übertragung").click();
@@ -196,6 +247,9 @@ try {
   await inspect("mobile");
   await button("Parameter").click();
   await control("Modulation").selectOption("16");
+  await control("Bitrate").selectOption("100");
+  await control("Bandbreite").selectOption("12.5");
+  await inspect("smallRates");
   await button("Schließen").click();
   await inspect("mobile-pam");
   await tab("QAM").click();
@@ -223,6 +277,12 @@ try {
   assert.equal(await page.locator("html").getAttribute("lang"), "en");
   assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
   await inspect("landing");
+  assert.deepEqual(
+    await page
+      .locator("a[download]")
+      .evaluateAll((nodes) => nodes.map((a) => a.download)),
+    [fileName, fileName],
+  );
   assert.equal(
     await page.locator("footer a").getAttribute("href"),
     "https://github.com/drlechk/pulsecodelab",
@@ -237,9 +297,10 @@ try {
     await page.locator(".instrument a").getAttribute("href"),
     "./run.html?snr=36#transmission",
   );
-  await checkPNG("Save PNG · Eye diagram", "exp-landing");
+  assert.equal(await page.locator(".capture").count(), 0);
   await button("Theory").click();
   await page.waitForSelector(".chapter .katex");
+  assert.equal(await page.locator(".capture").count(), 0);
   await page.keyboard.press("Escape");
   await button("Switch to German").click();
   await button("Design wechseln").click();

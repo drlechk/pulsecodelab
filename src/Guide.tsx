@@ -2,11 +2,12 @@ import { useText } from "./ui";
 import { useState, useRef, Fragment } from "react";
 import { ChevronLeft, ChevronRight, FlaskConical } from "lucide-react";
 import { chapters, localize, typeset } from "./theory";
-import { Capture } from "./Capture";
+import type { Capture as CardCapture } from "./Capture";
+type ExportOptions = { Capture?: typeof CardCapture };
 import "katex/dist/katex.css";
 import "./guide.css";
 
-function QuickGuide() {
+function QuickGuide({ Capture }: ExportOptions) {
   const { t, de } = useText();
   const blocks = [
     [
@@ -39,6 +40,14 @@ function QuickGuide() {
       t(
         "The complex baseband model uses two orthogonal PAM branches. With 16-QAM, two bits select I and two select Q. The square marks the target and the dots show samples. Lower the SNR or shift the sampling time. Click a dot to inspect the decision on each axis. B is the one-sided bandwidth of each branch, so the equivalent radio channel spans 2B. The capacity uses the total I/Q signal and noise powers.",
         "Das komplexe Basisbandmodell hat zwei orthogonale PAM-Zweige. Bei 16-QAM wählen jeweils zwei Bit den I- und den Q-Wert. Quadrate zeigen Sollpunkte, Punkte die Empfangswerte. Verringere den Signal-Rausch-Abstand oder verschiebe die Abtastung. Klicke einen Punkt an und prüfe beide Entscheidungen. B ist die einseitige Bandbreite je Zweig, der zugehörige Bandpasskanal hat die Breite 2B. Die Kapazität bezieht sich auf die summierten I/Q-Signal- und Rauschleistungen.",
+      ),
+    ],
+    [
+      t("Kilo and Mega", "Kilo und Mega"),
+      String.raw`R_b=r b,\qquad T=1/r,\qquad B_{\min}=r/2`,
+      t(
+        "Open a rate list to set the bit rate or the symbol rate. With 16-QAM, 100 Mbit/s requires 25 MBd and at least 12.5 MHz per axis for ideal sinc pulses. Choose the bandwidth marked Nyquist to test this limit. For PCM the rates are linked through the sampling rate and word length. Mega multiplies the physical rates, bandwidths and source frequencies across the lab by 1,000. Symbol periods become 1,000 times shorter. At fixed noise density the noise power grows with bandwidth. Playback speed stays independent.",
+        "Wähle die Bitrate oder Symbolrate aus einer der Listen. Bei 16-QAM erfordern 100 Mbit/s eine Symbolrate von 25 MBd und für ideale sinc-Pulse mindestens 12,5 MHz je Achse. Wähle die mit Nyquist markierte Bandbreite, um diese Grenze zu testen. Bei PCM koppeln Abtastrate und Wortlänge die Raten. Mega erhöht die physikalischen Raten, Bandbreiten und Quellfrequenzen im gesamten Labor um den Faktor 1000. Die Symboldauer sinkt auf ein Tausendstel. Bei fester Rauschdichte steigt die Rauschleistung mit der Bandbreite. Das Wiedergabetempo bleibt unabhängig.",
       ),
     ],
     [
@@ -96,7 +105,7 @@ function QuickGuide() {
         <article className="quickCard" key={title}>
           <h3>
             {title}
-            <Capture title={title} de={de} />
+            {Capture && <Capture title={title} de={de} />}
           </h3>
           <div
             className="formula"
@@ -130,7 +139,10 @@ function Paragraph({ line, de }: { line: string; de: boolean }) {
   );
 }
 
-export function Guide({ theory = false }: { theory?: boolean }) {
+export function Guide({
+  theory = false,
+  Capture,
+}: { theory?: boolean } & ExportOptions) {
   const { t, de } = useText();
   const [reading, read] = useState(theory);
   const [index, select] = useState(0);
@@ -189,7 +201,7 @@ export function Guide({ theory = false }: { theory?: boolean }) {
           <article className="chapter" key={index}>
             <h3>
               {title}
-              <Capture title={title} de={de} />
+              {Capture && <Capture title={title} de={de} />}
             </h3>
             {source.lines.map((line, i) =>
               line.startsWith("= ") ? (
@@ -213,7 +225,7 @@ export function Guide({ theory = false }: { theory?: boolean }) {
           )}
         </>
       ) : (
-        <QuickGuide />
+        <QuickGuide Capture={Capture} />
       )}
     </div>
   );

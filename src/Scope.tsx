@@ -1,3 +1,4 @@
+import { rateUnits } from "./rates";
 import { useMemo, useState, memo } from "react";
 import {
   ChartNoAxesColumn,
@@ -45,6 +46,8 @@ export const Spectrum = memo(function Spectrum({
 }) {
   const [live, setLive] = useState(true);
   const { t, fmt } = useText();
+  const u = rateUnits(c.prefix);
+  const duration = (live ? symbols : 512) / c.rate;
   const offset = live ? startSample : 0;
   const spec = useMemo(
     () =>
@@ -94,7 +97,9 @@ export const Spectrum = memo(function Spectrum({
         <span>
           {q ? "I + jQ · " : ""}
           {live ? "Hann · " : ""}
-          {fmt((live ? symbols : 512) / c.rate, 3)} ms
+          {duration < 1
+            ? fmt(duration * 1000, 3) + " " + u.shortTime
+            : fmt(duration, 3) + " " + u.time}
         </span>
       </div>
       <Legend
@@ -109,12 +114,14 @@ export const Spectrum = memo(function Spectrum({
         yRange={[-80, 10]}
         xticks={ticks(-extent, extent, 6)}
         yticks={[-80, -60, -40, -20, 0]}
-        xlabel={t("Frequency (kHz)", "Frequenz (kHz)")}
+        xlabel={t("Frequency", "Frequenz") + " (" + u.hz + ")"}
         ylabel="dB"
         label="FFT"
         probe={(v) =>
           fmt(v) +
-          " kHz · RX " +
+          " " +
+          u.hz +
+          " · RX " +
           fmt(at(spec.received, Math.round((v * resolution) / c.rate)), 1) +
           " dB"
         }
@@ -362,6 +369,7 @@ export function Decisions({ z, c, axis }: Props & { axis?: string }) {
 
 export function Pulses({ c }: { c: Config }) {
   const { t, fmt } = useText();
+  const u = rateUnits(c.prefix);
   const unit = useMemo(
     () => channel(unitPulse(c), { ...c, noise: "off" }).useful,
     [c],
@@ -462,7 +470,7 @@ export function Pulses({ c }: { c: Config }) {
           yRange={[-0.4, Math.max(1.5, ...folded)]}
           xticks={ticks(-2 * c.rate, 2 * c.rate, 8)}
           yticks={[0, 0.5, 1, 1.5]}
-          xlabel={t("Frequency (kHz)", "Frequenz (kHz)")}
+          xlabel={t("Frequency", "Frequenz") + " (" + u.hz + ")"}
           ylabel="Q/T"
         >
           {(s) => (

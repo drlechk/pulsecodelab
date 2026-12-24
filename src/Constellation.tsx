@@ -1,3 +1,4 @@
+import { rateUnits } from "./rates";
 import { useId, useMemo } from "react";
 import {
   Crosshair,
@@ -27,6 +28,7 @@ export function Constellation({
   seek: (n: number) => void;
 }) {
   const { t, fmt } = useText();
+  const u = rateUnits(c.prefix);
   const id = useId();
   const volt = (v: number) =>
     (v < 0 ? "−" : "+") + Math.abs(v).toFixed(3).replace(".", t(".", ","));
@@ -257,8 +259,8 @@ export function Constellation({
             </tbody>
           </table>
           <p>
-            {iq.bits} bit / Symbol · B = {fmt(c.band)} kHz · 2B ={" "}
-            {fmt(2 * c.band)} kHz
+            {iq.bits} bit / Symbol · B = {fmt(c.band)} {u.hz} · 2B ={" "}
+            {fmt(2 * c.band)} {u.hz}
           </p>
           <div className="axisPicker">
             {t("Waveform and eye", "Signalverlauf und Auge")}

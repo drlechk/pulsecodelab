@@ -1,3 +1,4 @@
+import { downloadName } from "./src/release.ts";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { readFileSync } from "node:fs";
@@ -85,6 +86,12 @@ export default defineConfig(({ mode }) => ({
             !page.source.includes('<script type="module">')
           )
             throw Error("Standalone bundling failed");
+          if (mode === "standalone")
+            this.emitFile({
+              type: "asset",
+              fileName: downloadName,
+              source: page.source,
+            });
         },
       },
     },

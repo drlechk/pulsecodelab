@@ -1399,3 +1399,92 @@ footer.shell a {
 footer.shell a:hover {
   color: var(--accent);
 }
+.rates {
+  border-top: 1px solid var(--line);
+  padding: 15px clamp(15px, 1.4vw, 21px) 17px;
+  display: grid;
+  gap: 12px;
+}
+.rangeSwitch {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 3px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-radius: 9px;
+}
+.rangeSwitch button {
+  height: 30px;
+  font-weight: 600;
+  color: var(--muted);
+  gap: 6px;
+  border-radius: 6px;
+}
+.rangeSwitch button:hover {
+  color: var(--accent);
+}
+.rangeSwitch button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+  box-shadow: 0 1px 5px #10184120;
+}
+.rangeSwitch button span {
+  font:
+    500 11px Mono,
+    monospace;
+}
+.rateField label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.rateChoice {
+  display: flex;
+  align-items: center;
+  position: relative;
+  flex: none;
+  border-radius: 6px;
+  background: var(--tint);
+  color: var(--accent);
+}
+.rateChoice svg {
+  position: absolute;
+  right: 4px;
+  pointer-events: none;
+}
+.rateChoice > span {
+  font:
+    600 12px Mono,
+    monospace;
+  padding: 6px 23px 6px 7px;
+  white-space: nowrap;
+}
+.rateChoice select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.rateChoice option {
+  color: var(--text);
+}
+.rateField input[type="range"] {
+  margin-top: 5px;
+}
+.rateRelation,
+.rateLimit {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+  margin-top: -7px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rateLimit {
+  color: var(--amber);
+}
+
+.rateChoice:has(select:focus-visible) {
+  outline: 2px solid var(--accent);
+}

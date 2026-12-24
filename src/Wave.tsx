@@ -1,3 +1,4 @@
+import { rateUnits } from "./rates";
 import {
   useEffect,
   useLayoutEffect,
@@ -151,6 +152,15 @@ export function Wave({
   };
   const toggle = t("Overlay TX and RX", "TX und RX überlagern");
   const control = t("Playback speed", "Wiedergabetempo");
+  const u = rateUnits(c.prefix);
+  const locale = t("en-US", "de-DE");
+  const slowMotion = useMemo(
+    () =>
+      ((c.rate * u.perSecond) / speed).toLocaleString(locale, {
+        maximumFractionDigits: 1,
+      }),
+    [c.rate, u.perSecond, speed, locale],
+  );
   const micro = n / c.rate < 1;
   const firstTx =
     code && (splitPhase(code) || code === "Polar RZ") ? -SPS / 4 : 0;
@@ -185,7 +195,10 @@ export function Wave({
       >
         <div className="scopeBar">
           <span>
-            <b>{fmt(c.rate, 3)} kBd</b> · T = {fmt(1000 / c.rate, 2)} µs · {n}{" "}
+            <b>
+              {fmt(c.rate, 3)} {u.baud}
+            </b>{" "}
+            · T = {fmt(1000 / c.rate, 3)} {u.shortTime} · {n}{" "}
             {t("symbols", "Symbole")}
           </span>
           <div className="playControl">
@@ -203,9 +216,7 @@ export function Wave({
                 ))}
               </select>
             </label>
-            <span title={t("Slow motion", "Zeitlupe")}>
-              1∶{fmt((c.rate * 1000) / speed, 1)}
-            </span>
+            <span title={t("Slow motion", "Zeitlupe")}>1∶{slowMotion}</span>
             <Button
               label={
                 playing
@@ -397,6 +408,7 @@ function Tracks({
     observer.observe(el.current!);
     return () => observer.disconnect();
   }, []);
+  const u = rateUnits(c.prefix);
   const slim = width < 570;
   const left = slim ? 76 : 137;
   const w = Math.max(1, width - left - 18);
@@ -726,7 +738,7 @@ function Tracks({
         </g>
         <g className="grid">
           <text x={0} y={height - 4}>
-            {t("Time", "Zeit")} ({micro ? "µs" : "ms"})
+            {t("Time", "Zeit")} ({micro ? u.shortTime : u.time})
           </text>
           {sequence(divisions + 1, (i) => i).map((i) => (
             <text

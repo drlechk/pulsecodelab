@@ -1,3 +1,4 @@
+import { rateUnits, type Prefix } from "./rates";
 import FFT from "fft.js";
 import { noiseSamples, type NoiseFrame } from "./noise";
 
@@ -23,6 +24,7 @@ export function random(seed: number) {
 
 export type Pulse = "sinc" | "rc" | "rect" | "rz";
 export type Config = {
+  prefix: Prefix; // Applies to symbol rate, bandwidth, PCM frequencies and capacity.
   m: number; // Levels per real dimension
   qam?: boolean;
   frame?: NoiseFrame;
@@ -41,6 +43,7 @@ export type Config = {
   seed: number;
 };
 export const initial: Config = {
+  prefix: "k",
   m: 2,
   gray: true,
   pulse: "sinc",
@@ -113,12 +116,14 @@ function addNoise(
   const rng = random(c.seed + 71829);
   const S = power(useful);
   // Fixed SNR uses the measured useful power. Fixed density uses V²/kHz.
+  const bandwidthKHz = c.band * (rateUnits(c.prefix).perSecond / 1000);
   const N =
     c.noise === "off"
       ? 0
       : c.noise === "uniform"
         ? c.limit ** 2 / 3
-        : (c.noise === "white" ? c.band : reference) * 10 ** (-c.snr / 10);
+        : (c.noise === "white" ? bandwidthKHz : reference) *
+          10 ** (-c.snr / 10);
   const bounded = c.noise === "uniform";
   const lowpass = (white: number[]) => filter(white, mask);
   // The UI supplies a live frame. Without one the numerical API can replay a seeded trial.

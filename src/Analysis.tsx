@@ -1,3 +1,4 @@
+import { rateUnits, type Prefix } from "./rates";
 import { Capture } from "./Capture";
 import {
   Activity,
@@ -23,10 +24,19 @@ import { Legend, Panel, useText } from "./ui";
 
 export function Capacity({ z, c }: { z: Stats; c: Config }) {
   const { t, fmt } = useText();
+  const u = rateUnits(c.prefix);
   const bandwidth = c.qam ? 2 * c.band : c.band;
   const db = 10 * Math.log10(z.ratio);
+  const xmin = Number.isFinite(db)
+    ? Math.min(-10, 10 * Math.floor(db / 10))
+    : -10;
+  const xmax = Number.isFinite(db) ? Math.max(40, 10 * Math.ceil(db / 10)) : 40;
   const rate = c.rate * z.bits;
-  const ymax = Math.ceil(Math.max(bandwidth * 14, rate) / 10) * 10;
+  const ymax =
+    Math.ceil(
+      Math.max(bandwidth * Math.ceil(Math.log2(1 + 10 ** (xmax / 10))), rate) /
+        10,
+    ) * 10;
   const idealPower = ((c.m ** 2 - 1) * z.spacing ** 2) / 12;
   const maxLevels = Math.floor(Math.sqrt(1 + idealPower / z.N) + 1e-10);
   return (
@@ -46,29 +56,30 @@ export function Capacity({ z, c }: { z: Stats; c: Config }) {
       />
       <Plot
         label="Shannon"
-        xRange={[-10, 40]}
+        xRange={[xmin, xmax]}
         yRange={[0, ymax]}
-        xticks={ticks(-10, 40, 5)}
+        xticks={ticks(xmin, xmax, 5)}
         yticks={ticks(0, ymax, 4)}
         xlabel="S/N (dB)"
-        ylabel="kbit/s"
+        ylabel={u.bps}
         probe={(v) =>
           fmt(v) +
           " dB · " +
           fmt(bandwidth * Math.log2(1 + 10 ** (v / 10))) +
-          " kbit/s"
+          " " +
+          u.bps
         }
       >
         {(s) => (
           <>
             <Trace
-              data={ticks(-10, 40, 100).map(
+              data={ticks(xmin, xmax, 100).map(
                 (v) => bandwidth * Math.log2(1 + 10 ** (v / 10)),
               )}
               color={violet}
               s={s}
-              start={-10}
-              step={0.5}
+              start={xmin}
+              step={(xmax - xmin) / 100}
               fill={0}
               weight={2.5}
             />
@@ -96,7 +107,7 @@ export function Capacity({ z, c }: { z: Stats; c: Config }) {
       </Plot>
       <p>
         {t("AWGN reference", "AWGN-Referenz")} · S/N = {fmt(z.ratio)} · C ={" "}
-        {fmt(z.capacity)} kbit/s
+        {fmt(z.capacity)} {u.bps}
       </p>
       <p>
         S = {fmt(z.S, 4)} V² · N = {fmt(z.N, 5)} V²
@@ -167,15 +178,18 @@ export function Status({ z, c, code }: { z: Stats; c: Config; code?: Code }) {
 }
 
 export function PcmPlots({
+  prefix,
   p,
   z,
   point,
 }: {
+  prefix: Prefix;
   point: number;
   p: PCM;
   z: ReturnType<typeof pcm>;
 }) {
   const { fmt, t } = useText();
+  const u = rateUnits(prefix);
   const n = 20;
   const sample = Math.min(
     z.input.length - 1,
@@ -212,7 +226,7 @@ export function PcmPlots({
           yRange={[-1.6, 1.6]}
           xticks={ticks(first / p.fs, end / p.fs, 10)}
           yticks={ticks(-1.5, 1.5, 6)}
-          xlabel={t("Time (ms)", "Zeit (ms)")}
+          xlabel={t("Time", "Zeit") + " (" + u.time + ")"}
           ylabel="V"
           probe={(v) => {
             const i = Math.round(v * p.fs);
@@ -289,9 +303,9 @@ export function PcmPlots({
           ))}
         </div>
         <p>
-          {t("Sampling", "Abtastung")} {fmt(p.fs)} kHz × {p.depth} bit ={" "}
-          {fmt(p.fs * p.depth)} kbit/s · {2 ** z.link.bits}-PAM ·{" "}
-          {fmt((p.fs * p.depth) / z.link.bits, 3)} kBd
+          {t("Sampling", "Abtastung")} {fmt(p.fs)} {u.hz} × {p.depth} bit ={" "}
+          {fmt(p.fs * p.depth)} {u.bps} · {2 ** z.link.bits}-PAM ·{" "}
+          {fmt((p.fs * p.depth) / z.link.bits, 3)} {u.baud}
         </p>
       </Panel>
       <Panel
@@ -322,7 +336,7 @@ export function PcmPlots({
           yRange={[0, 1.2]}
           xticks={ticks(-2 * p.fs, 2 * p.fs, 4)}
           yticks={[0, 1]}
-          xlabel={t("Frequency (kHz)", "Frequenz (kHz)")}
+          xlabel={t("Frequency", "Frequenz") + " (" + u.hz + ")"}
           ylabel="rel."
         >
           {(s) => (
@@ -362,7 +376,7 @@ export function PcmPlots({
           {alias
             ? t("Aliasing or Nyquist boundary", "Aliasing oder Nyquist-Grenze")
             : t("Baseband", "Basisband")}{" "}
-          · {fmt(z.alias)} kHz
+          · {fmt(z.alias)} {u.hz}
         </p>
       </Panel>
     </>

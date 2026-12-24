@@ -1,3 +1,5 @@
+import { RateControls } from "./RateControls";
+import { rateUnits, type Prefix } from "./rates";
 import { Capture } from "./Capture";
 import { useState, useEffect, useMemo, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -138,13 +140,15 @@ function Lab({
     isPCM = page === 2,
     line = page === 3;
   const settingsForPage = configs[page];
+  const [prefix, setPrefix] = useState<Prefix>("k");
+  const u = rateUnits(prefix);
   const [frames, setFrames] = useState(() =>
     defaults.map(() => freshNoise(COUNT * SPS)),
   );
   const frame = frames[page];
   const cfg = useMemo(
-    () => ({ ...settingsForPage, frame }),
-    [settingsForPage, frame],
+    () => ({ ...settingsForPage, prefix }),
+    [settingsForPage, prefix],
   );
   function redrawNoise(advance = false) {
     const next = advance
@@ -153,14 +157,14 @@ function Lab({
     setFrames((old) => old.map((v, i) => (i === page ? next : v)));
   }
   const pcmRate = (p.fs * p.depth) / Math.log2(cfg.m);
-  const bandLimit = isPCM ? Math.min(128, (pcmRate * SPS) / 2) : 12;
-  const c = useMemo(
-    () =>
-      isPCM
-        ? { ...cfg, rate: pcmRate, band: Math.min(bandLimit, cfg.band) }
-        : cfg,
-    [cfg, pcmRate, bandLimit, isPCM],
+  const rate = isPCM ? pcmRate : cfg.rate;
+  const bandLimit = Math.min(1000, (rate * SPS) / 2);
+  // Keep the pinned QAM observation independent of streaming noise frames.
+  const parameters = useMemo(
+    () => ({ ...cfg, rate, band: Math.min(bandLimit, cfg.band) }),
+    [cfg, rate, bandLimit],
   );
+  const c = useMemo(() => ({ ...parameters, frame }), [parameters, frame]);
   const [speed, setSpeed] = useState(4);
   const [preset, choose] = useState(
     configs[0] === initial ? "default" : "custom",
@@ -174,6 +178,7 @@ function Lab({
   const update = (patch: Partial<PCM>) => setP({ ...p, ...patch });
   function reset() {
     setSpeed(4);
+    setPrefix("k");
     redrawNoise();
     modify(defaults[page]);
     if (c.qam) setAxis("I");
@@ -214,12 +219,12 @@ function Lab({
   ];
   const stats = iq ?? z;
   const metrics: Metric[] = [
-    [Binary, t("Bit rate", "Bitrate"), fmt(c.rate * stats.bits), "kbit/s"],
+    [Binary, t("Bit rate", "Bitrate"), fmt(c.rate * stats.bits), u.bps],
     [
       Activity,
       t("Nyquist rate", "Nyquist-Rate"),
       fmt(2 * c.band),
-      "kBd",
+      u.baud,
       c.rate > 2 * c.band ? "!" : "",
     ],
     [
@@ -228,7 +233,7 @@ function Lab({
         ? t("AWGN capacity", "AWGN-Kapazität")
         : t("Channel capacity", "Kanalkapazität"),
       fmt(stats.capacity),
-      "kbit/s",
+      u.bps,
       c.rate * stats.bits > stats.capacity && c.noise !== "uniform" ? "!" : "",
     ],
     [
@@ -243,16 +248,16 @@ function Lab({
     metrics.splice(
       0,
       4,
-      [Activity, t("Pulse rate", "Impulsrate"), fmt(c.rate), "kBd"],
-      [Orbit, t("Period T", "Periode T"), fmt(1000 / c.rate), "µs"],
+      [Activity, t("Pulse rate", "Impulsrate"), fmt(c.rate, 3), u.baud],
+      [Orbit, t("Period T", "Periode T"), fmt(1000 / c.rate), u.shortTime],
       metrics[1],
-      [ChartSpline, t("Minimum B", "Minimales B"), fmt(c.rate / 2), "kHz"],
+      [ChartSpline, t("Minimum B", "Minimales B"), fmt(c.rate / 2), u.hz],
     );
   if (pcmData)
     metrics.splice(
       1,
       2,
-      [Activity, t("Symbol rate", "Symbolrate"), fmt(c.rate), "kBd"],
+      [Activity, t("Symbol rate", "Symbolrate"), fmt(c.rate, 3), u.baud],
       [
         ChartNoAxesColumn,
         t("Quantization SQNR", "Quantisierungs-SQNR"),
@@ -321,6 +326,20 @@ function Lab({
           />
         )}
       </div>
+      <RateControls
+        c={c}
+        bits={stats.bits}
+        pcmDepth={isPCM ? p.depth : undefined}
+        requestedBand={cfg.band}
+        bandLimit={bandLimit}
+        setPrefix={setPrefix}
+        setBitRate={(bitRate) =>
+          isPCM
+            ? update({ fs: bitRate / p.depth })
+            : modify({ rate: bitRate / stats.bits })
+        }
+        setBand={(band) => modify({ band })}
+      />
       {isPCM && (
         <Group
           icon={Activity}
@@ -332,7 +351,7 @@ function Lab({
             min={0.25}
             max={8}
             step={0.25}
-            unit="kHz"
+            unit={u.hz}
             value={p.frequency}
             set={(frequency) => update({ frequency })}
           />
@@ -349,7 +368,7 @@ function Lab({
             label={t("Sampling rate", "Abtastrate")}
             min={2}
             max={16}
-            unit="kHz"
+            unit={u.hz}
             value={p.fs}
             set={(fs) => update({ fs })}
           />
@@ -430,32 +449,8 @@ function Lab({
             set={(alpha) => modify({ alpha })}
           />
         )}
-        {!isPCM && (
-          <Slider
-            label={t("Symbol rate", "Symbolrate")}
-            min={1}
-            max={12}
-            step={0.5}
-            unit="kBd"
-            value={c.rate}
-            set={(rate) => modify({ rate })}
-          />
-        )}
       </Group>
       <Group title={t("Channel", "Kanal")} icon={Waypoints}>
-        <Slider
-          label={
-            c.qam
-              ? t("Bandwidth per axis", "Bandbreite je Achse")
-              : t("Bandwidth", "Bandbreite")
-          }
-          min={0.5}
-          max={bandLimit}
-          step={0.5}
-          unit="kHz"
-          value={c.band}
-          set={(band) => modify({ band })}
-        />
         {!pulse && (
           <>
             <Select
@@ -470,7 +465,10 @@ function Lab({
               onChange={(noise) =>
                 modify({
                   noise: noise as Config["noise"],
-                  snr: noise === "white" ? Math.max(0, c.snr) : c.snr,
+                  snr:
+                    noise === "white"
+                      ? Math.max(0, c.snr)
+                      : Math.min(40, c.snr),
                 })
               }
             />
@@ -488,7 +486,7 @@ function Lab({
               <Slider
                 label={t("Noise density", "Rauschdichte")}
                 unit="dB (V²/kHz)"
-                min={-40}
+                min={-70}
                 max={0}
                 value={-c.snr}
                 set={(v) => modify({ snr: -v })}
@@ -703,11 +701,18 @@ function Lab({
                 <LinkedScope key={page + "-" + c.seed}>
                   {(point, setPoint, target, seek) => (
                     <>
-                      {pcmData && <PcmPlots p={p} z={pcmData} point={point} />}
+                      {pcmData && (
+                        <PcmPlots
+                          prefix={prefix}
+                          p={p}
+                          z={pcmData}
+                          point={point}
+                        />
+                      )}
                       {iq && (
                         <Constellation
                           iq={iq}
-                          c={settingsForPage}
+                          c={parameters}
                           selection={target}
                           axis={axis}
                           setAxis={setAxis}
@@ -762,7 +767,7 @@ function Lab({
           title={t("Lab guide", "Laboranleitung")}
           close={() => setGuide(false)}
         >
-          <Guide />
+          <Guide Capture={Capture} />
         </Modal>
       )}
     </>

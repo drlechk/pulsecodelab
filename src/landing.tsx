@@ -1,4 +1,4 @@
-import { Capture } from "./Capture";
+import { downloadName } from "./release";
 import { Language, Modal } from "./ui";
 import { Guide } from "./Guide";
 import { useMemo, useState } from "react";
@@ -26,9 +26,7 @@ function Eye({
   snr,
   setSnr,
   t,
-  de,
 }: {
-  de: boolean;
   snr: number;
   setSnr: (n: number) => void;
   t: Translate;
@@ -54,7 +52,6 @@ function Eye({
         <Activity size={20} />
         {t("Eye diagram", "Augendiagramm")}
         <span>2-PAM</span>
-        <Capture de={de} title={t("Eye diagram", "Augendiagramm")} />
         <a
           href={"./run.html?snr=" + snr + "#transmission"}
           aria-label={t("Open this configuration", "Diese Einstellung öffnen")}
@@ -437,13 +434,17 @@ function Landing() {
                   {launch}
                   <ArrowRight size={19} />
                 </a>
-                <a className="secondary" href="./run.html" download="run.html">
+                <a
+                  className="secondary"
+                  href="./run.html"
+                  download={downloadName}
+                >
                   <Download size={18} />
                   {download}
                 </a>
               </div>
             </div>
-            <Eye {...{ snr, setSnr, t, de }} />
+            <Eye {...{ snr, setSnr, t }} />
           </div>
         </section>
         <section className="wrap modules" id="experiments">
@@ -459,7 +460,6 @@ function Landing() {
           <div className="gallery">
             {experiments.map(([title, text], i) => (
               <div className="experiment" key={i}>
-                <Capture title={title} de={de} />
                 <a href={"./run.html#" + sections[i]}>
                   <div className="art">
                     <Sketch index={i} />
@@ -477,20 +477,19 @@ function Landing() {
           </div>
         </section>
         <section className="wrap offline" id="offline">
-          <Capture title="Offline" de={de} />
           <MonitorDown size={35} strokeWidth={1.6} />
           <div>
             <h2>{t("Take the lab offline", "Das Labor für unterwegs")}</h2>
             <p>
               {t(
-                "Save run.html and open it in your browser. The simulator, fonts and guide are all in that one file.",
-                "Speichere run.html und öffne die Datei im Browser. Sie enthält den Simulator, alle Schriften und die Anleitung.",
+                "Save the HTML file and open it in your browser. The simulator, fonts and guide are all in that one file.",
+                "Speichere die HTML-Datei und öffne sie im Browser. Sie enthält den Simulator, alle Schriften und die Anleitung.",
               )}
             </p>
           </div>
-          <a className="primary" href="./run.html" download="run.html">
+          <a className="primary" href="./run.html" download={downloadName}>
             <Download size={17} />
-            run.html
+            {downloadName}
           </a>
         </section>
       </main>
