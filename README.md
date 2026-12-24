@@ -1,10 +1,10 @@
 # Pulse Code Lab
 
-[Home / Startseite](https://drlechk.github.io/PulseCodeLab/) · [Open lab / Labor öffnen](https://drlechk.github.io/PulseCodeLab/run.html) · [GitHub Actions](https://github.com/drlechk/PulseCodeLab/actions/workflows/build.yml)
+[Home / Startseite](https://drlechk.github.io/pulsecodelab/) · [Open lab / Labor öffnen](https://drlechk.github.io/pulsecodelab/run.html) · [GitHub Actions](https://github.com/drlechk/pulsecodelab/actions/workflows/build.yml)
 
-Follow a bit stream from the transmitter to the receiver. Select a symbol to compare its pulse, the transmitted waveform, the filtered and noisy signal, the decision and the recovered bits. The [home page](https://drlechk.github.io/PulseCodeLab/) includes an interactive eye diagram. Adjust its signal-to-noise ratio and use the arrow to open the lab at that setting.
+Follow a bit stream from the transmitter to the receiver. Select a symbol to compare its pulse, the transmitted waveform, the filtered and noisy signal, the decision and the recovered bits. The [home page](https://drlechk.github.io/pulsecodelab/) includes an interactive eye diagram. Adjust its signal-to-noise ratio and use the arrow to open the lab at that setting.
 
-**Deutsch** · Verfolge eine Bitfolge vom Sender bis zum Empfänger. Wähle ein Symbol und vergleiche Einzelpuls, Sendesignal, gefiltertes und verrauschtes Empfangssignal, Pegelentscheidung und Ausgangsbits. Auf der [Startseite](https://drlechk.github.io/PulseCodeLab/) lässt sich der Signal-Rausch-Abstand direkt am Augendiagramm verändern. Der Pfeil öffnet das Labor mit dieser Einstellung.
+**Deutsch** · Verfolge eine Bitfolge vom Sender bis zum Empfänger. Wähle ein Symbol und vergleiche Einzelpuls, Sendesignal, gefiltertes und verrauschtes Empfangssignal, Pegelentscheidung und Ausgangsbits. Auf der [Startseite](https://drlechk.github.io/pulsecodelab/) lässt sich der Signal-Rausch-Abstand direkt am Augendiagramm verändern. Der Pfeil öffnet das Labor mit dieser Einstellung.
 
 ## Offline
 

@@ -755,7 +755,7 @@ function Lab({
         </div>
       </main>
       <footer className="shell">
-        <a href={repository}>GitHub · drlechk/PulseCodeLab ↗</a>
+        <a href={repository}>GitHub · drlechk/pulsecodelab ↗</a>
       </footer>
       {guide && (
         <Modal

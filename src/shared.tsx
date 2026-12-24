@@ -62,4 +62,4 @@ export const sections = [
   "line-codes",
   "qam",
 ];
-export const repository = "https://github.com/drlechk/PulseCodeLab";
+export const repository = "https://github.com/drlechk/pulsecodelab";

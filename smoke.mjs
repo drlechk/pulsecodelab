@@ -225,7 +225,7 @@ try {
   await inspect("landing");
   assert.equal(
     await page.locator("footer a").getAttribute("href"),
-    "https://github.com/drlechk/PulseCodeLab",
+    "https://github.com/drlechk/pulsecodelab",
   );
   assert.equal(
     await page.locator(".buttons [download]").getAttribute("href"),

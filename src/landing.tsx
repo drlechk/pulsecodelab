@@ -499,7 +499,7 @@ function Landing() {
           <b>Pulse Code Lab</b>
           <a href={repository}>
             <GitBranch size={16} />
-            GitHub · drlechk/PulseCodeLab <ArrowUpRight size={15} />
+            GitHub · drlechk/pulsecodelab <ArrowUpRight size={15} />
           </a>
         </div>
       </footer>
