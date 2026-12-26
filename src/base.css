@@ -85,3 +85,38 @@
     transform: rotate(360deg);
   }
 }
+
+/* Each step can move to a new line without splitting a fraction. */
+.calculation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px;
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.calculation .katex {
+  font-size: 1.12em;
+  white-space: normal;
+}
+.calculation .katex .base {
+  white-space: nowrap;
+}
+.calculation .rule {
+  color: var(--text);
+}
+.calculation .answer {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.calculation strong {
+  color: var(--accent);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.calculation small {
+  font-size: inherit;
+  font-weight: 500;
+}

@@ -1,3 +1,5 @@
+import { Calculation, num } from "./Calculation";
+import { capacityCalculation, sqnrCalculation } from "./Metrics";
 import { rateUnits, type Prefix } from "./rates";
 import { Capture } from "./Capture";
 import {
@@ -10,6 +12,7 @@ import {
   Info,
 } from "lucide-react";
 import {
+  SPS,
   sequence,
   clamp,
   type pcm,
@@ -22,7 +25,17 @@ import {
 import { Plot, Trace, ticks, violet, teal, amber, red } from "./plot";
 import { Legend, Panel, useText } from "./ui";
 
-export function Capacity({ z, c }: { z: Stats; c: Config }) {
+const tex = String.raw;
+
+export function Capacity({
+  z,
+  c,
+  line,
+}: {
+  z: Stats;
+  c: Config;
+  line: boolean;
+}) {
   const { t, fmt } = useText();
   const u = rateUnits(c.prefix);
   const bandwidth = c.qam ? 2 * c.band : c.band;
@@ -106,26 +119,95 @@ export function Capacity({ z, c }: { z: Stats; c: Config }) {
         )}
       </Plot>
       <p>
-        {t("AWGN reference", "AWGN-Referenz")} · S/N = {fmt(z.ratio)} · C ={" "}
-        {fmt(z.capacity)} {u.bps}
+        {t("AWGN reference", "AWGN-Referenz")} ·{" "}
+        {c.qam
+          ? t("total I/Q powers", "Gesamtleistungen von I und Q")
+          : t("in-band powers", "Leistungen im Band")}
       </p>
-      <p>
-        S = {fmt(z.S, 4)} V² · N = {fmt(z.N, 5)} V²
-      </p>
-      {Number.isNaN(z.ratio) && (
+      <Calculation
+        formula={
+          c.qam
+            ? tex`S=\tfrac{\sum (I_n^2+Q_n^2)}{K}`
+            : tex`S=\tfrac{\sum s_n^2}{K}`
+        }
+        substitution={tex`\dfrac{${num(z.S * z.words.length * SPS)}}{${z.words.length * SPS}}`}
+        value={z.S}
+        decimals={5}
+        unit="V²"
+      />
+      {c.noise === "gauss" && (
+        <Calculation
+          formula={tex`N=S\cdot 10^{-\mathrm{SNR}_{\mathrm{dB}}/10}`}
+          substitution={tex`${num(z.S)}\cdot 10^{${-c.snr}/10}`}
+          value={z.N}
+          decimals={6}
+          unit="V²"
+        />
+      )}
+      {c.noise === "uniform" && (
+        <Calculation
+          formula={tex`N=${c.qam ? "2" : ""}\vartheta_{\max}^2/3`}
+          substitution={tex`${c.qam ? "2\\cdot " : ""}${num(c.limit)}^2/3`}
+          value={z.N}
+          decimals={6}
+          unit="V²"
+        />
+      )}
+      {c.noise === "white" && (
+        <Calculation
+          formula={tex`N=${c.qam ? "2" : ""}B_{\mathrm{kHz}}\cdot 10^{D_{\mathrm{dB}}/10}`}
+          substitution={tex`${c.qam ? "2\\cdot " : ""}${num(c.band)}${c.prefix === "M" ? "\\cdot 1000" : ""}\cdot 10^{${-c.snr}/10}`}
+          value={z.N}
+          decimals={6}
+          unit="V²"
+        />
+      )}
+      {c.noise === "off" && <p>{t("No noise", "Rauschfrei")} · N = 0 V²</p>}
+      {z.N > 0 ? (
+        <Calculation
+          formula="S/N"
+          substitution={tex`\dfrac{${num(z.S)}}{${num(z.N)}}`}
+          value={z.ratio}
+          decimals={4}
+        />
+      ) : (
         <p>
-          {t(
-            "No signal or noise power remains. S/N is undefined.",
-            "Nutz- und Rauschleistung sind null. S/N ist unbestimmt.",
-          )}
+          {Number.isNaN(z.ratio)
+            ? t(
+                "No signal or noise power remains. S/N and C are indeterminate.",
+                "Nutz- und Rauschleistung sind null. S/N und C sind unbestimmt.",
+              )
+            : t(
+                "For S > 0 and N → 0, S/N → ∞. The ideal AWGN bound has no finite limit.",
+                "Für S > 0 und N → 0 gilt S/N → ∞. Die ideale AWGN-Grenze wächst unbegrenzt.",
+              )}
         </p>
       )}
-      {!c.qam && c.noise === "uniform" && (
-        <p>
-          {t("Ideal equiprobable levels", "Ideale gleichwahrscheinliche Pegel")}{" "}
-          · S₀ = {fmt(idealPower, 3)} V² · Mₘₐₓ = ⌊√(1 + S₀/N)⌋ ={" "}
-          {fmt(maxLevels)}
-        </p>
+      <Calculation {...capacityCalculation(c, z)} />
+      {!c.qam && !line && c.noise === "uniform" && (
+        <>
+          <p>
+            {t(
+              "Ideal equiprobable levels",
+              "Ideale gleichwahrscheinliche Pegel",
+            )}
+          </p>
+          <Calculation
+            formula="S_0=(M^2-1)a^2/12"
+            substitution={tex`(${c.m}^2-1)\cdot ${num(z.spacing)}^2/12`}
+            value={idealPower}
+            unit="V²"
+          />
+          <Calculation
+            formula={tex`M_{\max}=\lfloor\sqrt{1+S_0/N}\rfloor`}
+            substitution={
+              z.N
+                ? tex`\lfloor\sqrt{1+\dfrac{${num(idealPower)}}{${num(z.N)}}}\rfloor`
+                : tex`\infty`
+            }
+            value={maxLevels}
+          />
+        </>
       )}
     </Panel>
   );
@@ -302,11 +384,18 @@ export function PcmPlots({
             </div>
           ))}
         </div>
-        <p>
-          {t("Sampling", "Abtastung")} {fmt(p.fs)} {u.hz} × {p.depth} bit ={" "}
-          {fmt(p.fs * p.depth)} {u.bps} · {2 ** z.link.bits}-PAM ·{" "}
-          {fmt((p.fs * p.depth) / z.link.bits, 3)} {u.baud}
-        </p>
+        <Calculation
+          formula={tex`T_s=1/f_s`}
+          substitution={tex`1/(${p.fs}\,\mathrm{${u.hz}})`}
+          value={1000 / p.fs}
+          unit={u.shortTime}
+        />
+        <Calculation
+          formula={tex`B_{\min}=r/2`}
+          substitution={tex`${num((p.fs * p.depth) / z.link.bits)}/2`}
+          value={(p.fs * p.depth) / z.link.bits / 2}
+          unit={u.hz}
+        />
       </Panel>
       <Panel
         title={t("Quantization error", "Quantisierungsfehler")}
@@ -317,10 +406,27 @@ export function PcmPlots({
         )}
       >
         <ErrorPlot data={z.error.slice(0, 48)} />
-        <p>
-          SQNR = {fmt(z.sqnr)} dB · Δ = {fmt(2 / 2 ** p.depth, 4)}{" "}
-          {p.law === "linear" ? "V" : t("(compressed)", "(komprimiert)")}
-        </p>
+        <Calculation
+          formula="L=2^b"
+          substitution={tex`2^{${p.depth}}`}
+          value={2 ** p.depth}
+          unit={t("levels", "Stufen")}
+        />
+        <Calculation
+          formula={tex`\Delta=2/L`}
+          substitution={tex`2/${2 ** p.depth}`}
+          value={2 / 2 ** p.depth}
+          decimals={7}
+          unit={p.law === "linear" ? "V" : t("(compressed)", "(komprimiert)")}
+        />
+        <Calculation
+          formula={tex`e[${sample}]=\hat x[${sample}]-x[${sample}]`}
+          substitution={tex`${num(z.quantized[sample])}-(${num(z.input[sample])})`}
+          value={z.error[sample]}
+          decimals={5}
+          unit="V"
+        />
+        <Calculation {...sqnrCalculation(z)} />
       </Panel>
       <Panel
         title={t("Sampling spectrum", "Abtastspektrum")}
@@ -375,9 +481,25 @@ export function PcmPlots({
         <p>
           {alias
             ? t("Aliasing or Nyquist boundary", "Aliasing oder Nyquist-Grenze")
-            : t("Baseband", "Basisband")}{" "}
-          · {fmt(z.alias)} {u.hz}
+            : t("Baseband", "Basisband")}
         </p>
+        <Calculation
+          formula={tex`f_{\mathrm{N}}=f_s/2`}
+          substitution={tex`${p.fs}/2`}
+          value={p.fs / 2}
+          unit={u.hz}
+        />
+        <Calculation
+          formula={tex`k=\mathrm{round}(f_0/f_s)`}
+          substitution={tex`\mathrm{round}(${p.frequency}/${p.fs})`}
+          value={Math.round(p.frequency / p.fs)}
+        />
+        <Calculation
+          formula={tex`f_{\mathrm{alias}}=|f_0-k f_s|`}
+          substitution={tex`|${p.frequency}-${Math.round(p.frequency / p.fs)}\cdot ${p.fs}|`}
+          value={z.alias}
+          unit={u.hz}
+        />
       </Panel>
     </>
   );

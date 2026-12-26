@@ -1,5 +1,8 @@
+import { SignalFlow } from "./SignalFlow";
+import { Calculation, num } from "./Calculation";
 import { rateUnits } from "./rates";
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useState,
@@ -30,6 +33,7 @@ import {
   unitPulse,
   type Signal,
   type Config,
+  type PCM,
   type Code,
   type Pulse,
 } from "./signal";
@@ -44,6 +48,7 @@ type Props = {
   onPick?: (v: number) => void;
   z: Signal;
   c: Config;
+  source?: PCM;
   code?: Code;
   playing: boolean;
   run: (v: boolean) => void;
@@ -82,6 +87,7 @@ function usePlayback(playing: boolean, speed: number) {
 export function Wave({
   z,
   c,
+  source,
   code,
   playing,
   run,
@@ -112,14 +118,15 @@ export function Wave({
   const start = wrap(Math.round(position));
   const column = Math.min(n - 1, cursor);
   const current = wrap(start + column);
-  // Preserve one reading across the entire run, including noise frame transitions.
-  const pinned = useRef({ index: current, signal: z, phase: c.phase });
+  // Keep the inspected symbol fixed during playback. A parameter change
+  // refreshes its reading, while a new noise frame alone leaves it pinned.
+  const pinned = useRef(current);
   useLayoutEffect(() => {
-    if (!playing)
-      pinned.current = { index: current, signal: z, phase: c.phase };
-  }, [playing, current, z, c.phase]);
-  const k = playing ? pinned.current.index : current;
-  const measurement = playing ? pinned.current.signal : z;
+    if (!playing) pinned.current = current;
+  }, [playing, current]);
+  const k = playing ? pinned.current : current;
+  const reading = useMemo(() => z, [playing, c, code, axis, source]);
+  const measurement = playing ? reading : z;
   const volt = (v: number) =>
     (v < 0 ? "−" : "+") + Math.abs(v).toFixed(3).replace(".", t(".", ","));
 
@@ -134,13 +141,16 @@ export function Wave({
   }, [playing, k, onInspect]);
   const err = measurement.words[k] !== measurement.received[k];
   const pulse = useMemo(() => (code ? null : unitPulse(c)), [code, c]);
-  function step(to: number) {
-    run(false);
-    onPick?.(wrap(to));
-    const shift = to - start;
-    if (shift >= 0 && shift < n) select(shift);
-    else setPosition(wrap(to - column));
-  }
+  const step = useCallback(
+    (to: number) => {
+      run(false);
+      onPick?.(wrap(to));
+      const shift = to - start;
+      if (shift >= 0 && shift < n) select(shift);
+      else setPosition(wrap(to - column));
+    },
+    [run, onPick, start, n, column, setPosition],
+  );
   const nextError = () => {
     for (let j = 1; j <= COUNT; j++) {
       const target = wrap(k + j);
@@ -165,8 +175,7 @@ export function Wave({
   const firstTx =
     code && (splitPhase(code) || code === "Polar RZ") ? -SPS / 4 : 0;
   const level = at(measurement.tx, k * SPS + firstTx);
-  const heldPhase = playing ? pinned.current.phase : c.phase;
-  const clean = at(measurement.useful, k * SPS + firstTx + heldPhase);
+  const clean = at(measurement.useful, k * SPS + firstTx + c.phase);
   const noise = measurement.samples[k] - clean;
   return (
     <>
@@ -319,7 +328,7 @@ export function Wave({
               RX {volt(measurement.samples[k])} V
               {splitPhase(code) &&
                 " / " +
-                  volt(at(measurement.rx, k * SPS + heldPhase + SPS / 4)) +
+                  volt(at(measurement.rx, k * SPS + c.phase + SPS / 4)) +
                   " V"}
             </span>
             <ArrowRight size={13} />
@@ -337,6 +346,18 @@ export function Wave({
             {t("Next error", "Nächster Fehler")}
           </button>
         </div>
+        <Calculation
+          formula="T=1/r"
+          substitution={String.raw`1/(${num(c.rate)}\,\mathrm{${u.baud}})`}
+          value={1000 / c.rate}
+          unit={u.shortTime}
+        />
+        <Calculation
+          formula={String.raw`y_k=s_k+n_k`}
+          substitution={String.raw`${num(clean)}+(${num(noise)})`}
+          value={measurement.samples[k]}
+          unit="V"
+        />
         {!code && (c.pulse === "rect" || c.pulse === "sinc") && (
           <div className="shapeCompare">
             <button onClick={() => swap(c.pulse === "rect" ? "sinc" : "rect")}>
@@ -357,6 +378,7 @@ export function Wave({
           </div>
         )}
       </Panel>
+      <SignalFlow c={c} z={z} axis={axis} code={code} k={k} step={step} />
       <Spectrum
         z={iq?.i ?? z}
         q={iq?.q}

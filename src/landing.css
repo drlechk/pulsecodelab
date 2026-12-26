@@ -577,3 +577,10 @@ footer a {
   color: inherit;
   height: 100%;
 }
+.instrument .calculation {
+  margin-top: 15px;
+  justify-content: center;
+  --text: #eff1ff;
+  --sub: #cbd2e8;
+  --accent: #41eed3;
+}

@@ -6,6 +6,10 @@ Follow a bit stream from the transmitter to the receiver. Select a symbol to com
 
 **Deutsch** · Verfolge eine Bitfolge vom Sender bis zum Empfänger. Wähle ein Symbol und vergleiche Einzelpuls, Sendesignal, gefiltertes und verrauschtes Empfangssignal, Pegelentscheidung und Ausgangsbits. Auf der [Startseite](https://drlechk.github.io/pulsecodelab/) lässt sich der Signal-Rausch-Abstand direkt am Augendiagramm verändern. Der Pfeil öffnet das Labor mit dieser Einstellung.
 
+The four readings in each view show the formula, the current inputs and the result. Move a slider to follow the calculation. The **Signal flow graph** follows the selected word through the weighted impulse train to the transmitted waveform. Use its arrows to step through the same symbols as in the waveform.
+
+**Deutsch** · Die vier Messwerte jeder Ansicht zeigen Formel, eingesetzte Werte und Ergebnis. Bewege einen Regler, um die Rechnung mitzuverfolgen. Der **Signalflussgraph** zeigt, wie aus dem ausgewählten Codewort über gewichtete Impulse das Sendesignal entsteht. Mit seinen Pfeilen wechselst du auch das markierte Symbol im Signalverlauf.
+
 ## Offline
 
 [Download PulseCodeLab-v0.1.0.html](https://github.com/drlechk/pulsecodelab/releases/download/v0.1.0/PulseCodeLab-v0.1.0.html) · [Releases](https://github.com/drlechk/pulsecodelab/releases)

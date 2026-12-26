@@ -1,3 +1,4 @@
+import { Calculation, num } from "./Calculation";
 import { rateUnits } from "./rates";
 import { useId, useMemo } from "react";
 import {
@@ -258,10 +259,24 @@ export function Constellation({
               </tr>
             </tbody>
           </table>
-          <p>
-            {iq.bits} bit / Symbol · B = {fmt(c.band)} {u.hz} · 2B ={" "}
-            {fmt(2 * c.band)} {u.hz}
-          </p>
+          <Calculation
+            formula="M=L^2"
+            substitution={String.raw`${c.m}^2`}
+            value={c.m ** 2}
+            unit={t("points", "Punkte")}
+          />
+          <Calculation
+            formula={String.raw`b=\log_2 M`}
+            substitution={String.raw`\log_2 ${c.m ** 2}`}
+            value={iq.bits}
+            unit={t("bit/symbol", "Bit/Symbol")}
+          />
+          <Calculation
+            formula={String.raw`B_{\mathrm{RF}}=2B`}
+            substitution={String.raw`2\cdot ${num(c.band)}`}
+            value={2 * c.band}
+            unit={u.hz}
+          />
           <div className="axisPicker">
             {t("Waveform and eye", "Signalverlauf und Auge")}
             {["I", "Q"].map((a) => (

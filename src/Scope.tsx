@@ -1,3 +1,5 @@
+import { SignalFlow } from "./SignalFlow";
+import { Calculation, num } from "./Calculation";
 import { rateUnits } from "./rates";
 import { useMemo, useState, memo } from "react";
 import {
@@ -10,6 +12,7 @@ import {
   AudioWaveform,
 } from "lucide-react";
 import {
+  COUNT,
   type Signal,
   type Config,
   type Code,
@@ -23,10 +26,13 @@ import {
   response,
   unitPulse,
   channel,
+  addEcho,
   voltageRange,
 } from "./signal";
 import { Legend, Panel, useText, Button } from "./ui";
 import { Plot, Trace, ticks, teal, violet, amber, path } from "./plot";
+
+const tex = String.raw;
 
 type Props = { z: Signal; c: Config; code?: Code };
 export const Spectrum = memo(function Spectrum({
@@ -47,7 +53,8 @@ export const Spectrum = memo(function Spectrum({
   const [live, setLive] = useState(true);
   const { t, fmt } = useText();
   const u = rateUnits(c.prefix);
-  const duration = (live ? symbols : 512) / c.rate;
+  const windowSize = live ? symbols : COUNT;
+  const duration = windowSize / c.rate;
   const offset = live ? startSample : 0;
   const spec = useMemo(
     () =>
@@ -164,6 +171,19 @@ export const Spectrum = memo(function Spectrum({
           </>
         )}
       </Plot>
+      <Calculation
+        formula={tex`T_{\mathrm{FFT}}=n/r`}
+        substitution={tex`${windowSize}/(${num(c.rate)}\,\mathrm{${u.baud}})`}
+        value={duration < 1 ? duration * 1000 : duration}
+        unit={duration < 1 ? u.shortTime : u.time}
+      />
+      <Calculation
+        formula={tex`\Delta f_{\mathrm{FFT}}=F/K`}
+        substitution={tex`${SPS}\cdot ${num(c.rate)}/${spec.sent.length}`}
+        value={c.rate / resolution}
+        decimals={6}
+        unit={u.hz}
+      />
     </Panel>
   );
 });
@@ -263,6 +283,20 @@ export function EyeDiagram({
           </>
         )}
       </Plot>
+      <Calculation
+        formula={first ? tex`\tau/T=p/${SPS}-1/4` : tex`\tau/T=p/${SPS}`}
+        substitution={tex`${c.phase}/${SPS}${first ? "-1/4" : ""}`}
+        value={offset}
+        decimals={5}
+      />
+      {splitPhase(code) && (
+        <Calculation
+          formula={tex`\tau_2/T=\tau/T+1/2`}
+          substitution={tex`${num(offset)}+1/2`}
+          value={offset + 0.5}
+          decimals={5}
+        />
+      )}
     </Panel>
   );
 }
@@ -359,10 +393,25 @@ export function Decisions({ z, c, axis }: Props & { axis?: string }) {
           </>
         )}
       </Plot>
-      <p>
-        a = {fmt(z.spacing, 3)} V · a/2 = {fmt(z.spacing / 2, 3)} V{" "}
-        {bound && " · ϑₘₐₓ = " + fmt(c.limit) + " V"}
-      </p>
+      <Calculation
+        formula={c.qam ? "a=2/(L-1)" : "a=2/(M-1)"}
+        substitution={tex`2/(${c.m}-1)`}
+        value={z.spacing}
+        unit="V"
+      />
+      <Calculation
+        formula={tex`a/2`}
+        substitution={tex`${num(z.spacing)}/2`}
+        value={z.spacing / 2}
+        unit="V"
+      />
+      <Calculation
+        formula={tex`\theta_0=-1+a/2+\delta`}
+        substitution={tex`-1+${num(z.spacing)}/2+(${num(c.bias)})`}
+        value={z.thresholds[0]}
+        unit="V"
+      />
+      {bound && <p>ϑₘₐₓ = {fmt(c.limit)} V</p>}
     </Panel>
   );
 }
@@ -370,10 +419,12 @@ export function Decisions({ z, c, axis }: Props & { axis?: string }) {
 export function Pulses({ c }: { c: Config }) {
   const { t, fmt } = useText();
   const u = rateUnits(c.prefix);
-  const unit = useMemo(
-    () => channel(unitPulse(c), { ...c, noise: "off" }).useful,
-    [c],
+  const pulse = useMemo(() => unitPulse(c), [c]);
+  const filtered = useMemo(
+    () => channel(pulse, { ...c, noise: "off", echo: 0 }).useful,
+    [c, pulse],
   );
+  const unit = useMemo(() => addEcho(filtered, c.echo), [filtered, c.echo]);
   const q = (i: number) => at(unit, i);
   const a = sequence(7 * SPS + 1, (i) => -q(i - 3 * SPS));
   const b = sequence(a.length, (i) => q(i - 4 * SPS));
@@ -386,13 +437,14 @@ export function Pulses({ c }: { c: Config }) {
   );
   return (
     <>
+      <SignalFlow c={c} pulse={pulse} />
       <Panel
         icon={AudioWaveform}
         wide
         title={t("Two received pulses", "Zwei Empfangsimpulse")}
         help={t(
-          "Two isolated weights −1 and +1, separated by T. At Nyquist timing the other pulse contributes zero. The ideal low-pass filter and the delayed echo act on both pulses. Noise is omitted.",
-          "Zwei isolierte Gewichte −1 und +1 im Abstand T. Bei Nyquist-Abtastung trägt der andere Impuls null bei. Tiefpass und Echo wirken auf beide Impulse. Rauschen ist ausgeblendet.",
+          "Two isolated weights −1 and +1, separated by T. At Nyquist timing the other pulse contributes zero. The ideal low-pass filter and the delayed echo act on both pulses. Here q₀ is the filtered pulse without echo.",
+          "Zwei isolierte Gewichte −1 und +1 im Abstand T. Bei Nyquist-Abtastung trägt der andere Impuls null bei. Tiefpass und Echo wirken auf beide Impulse. q₀ ist der gefilterte Puls ohne Echo.",
         )}
       >
         <Legend
@@ -440,13 +492,21 @@ export function Pulses({ c }: { c: Config }) {
             </>
           )}
         </Plot>
-        <p>
-          {c.pulse === "sinc" && c.band >= c.rate / 2 && !c.echo
-            ? "q(t) = si(πt/T) = sin(πt/T) / (πt/T)  ·  "
-            : ""}
-          q(0) = {fmt(q(0), 3)} · q(T) = {fmt(q(SPS), 3)} · y(T) ={" "}
-          {fmt(sum[4 * SPS], 3)} V
-        </p>
+        {c.pulse === "sinc" && c.band >= c.rate / 2 && !c.echo && (
+          <p>q(t) = si(πt/T) = sin(πt/T) / (πt/T)</p>
+        )}
+        <Calculation
+          formula={tex`q(T)=q_0(T)+\varepsilon q_0(0)`}
+          substitution={tex`${num(filtered[SPS])}+(${num(c.echo)})\cdot ${num(filtered[0])}`}
+          value={q(SPS)}
+          unit="V"
+        />
+        <Calculation
+          formula="y(T)=-q(T)+q(0)"
+          substitution={tex`-(${num(q(SPS))})+(${num(q(0))})`}
+          value={sum[4 * SPS]}
+          unit="V"
+        />
       </Panel>
       <Panel
         wide
@@ -505,6 +565,14 @@ export function Pulses({ c }: { c: Config }) {
             "Für sinc erhält B ≥ r/2 das Rechteckspektrum. Ein Kosinus-Rolloff benötigt B ≥ (1 + α) r/2. Eine Überlappung ist unkritisch, wenn die periodische Summe konstant eins bleibt.",
           )}
         </p>
+        {c.pulse === "rc" && (
+          <Calculation
+            formula={tex`B_{\mathrm{RC}}=(1+\alpha)r/2`}
+            substitution={tex`(1+${num(c.alpha)})\cdot ${num(c.rate)}/2`}
+            value={((1 + c.alpha) * c.rate) / 2}
+            unit={u.hz}
+          />
+        )}
       </Panel>
     </>
   );

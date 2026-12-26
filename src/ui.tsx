@@ -309,23 +309,3 @@ export function Legend({ items }: { items: [string, string, boolean?][] }) {
     </div>
   );
 }
-export type Metric = [Icon, string, string, string, string?];
-export function Metrics({ items }: { items: Metric[] }) {
-  const { de, t } = useText();
-  return (
-    <div className="card metrics">
-      {items.map(([Icon, name, value, unit, warn], i) => (
-        <div key={i} className={warn ? "warn" : ""}>
-          <span>
-            <Icon size={16} />
-            {name}
-          </span>
-          <strong>
-            {value} <small>{unit}</small>
-          </strong>
-        </div>
-      ))}
-      <Capture de={de} title={t("Metrics", "Messwerte")} />
-    </div>
-  );
-}

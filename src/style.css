@@ -70,7 +70,7 @@ h3,
 summary,
 .legend,
 .legend span,
-.metrics span,
+.metrics .metricName,
 .status,
 .selectbox,
 .zoom {
@@ -361,7 +361,7 @@ input[type="range"]::-moz-range-thumb {
 }
 .metrics {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 19px 0;
 }
 .metrics > div {
@@ -373,7 +373,7 @@ input[type="range"]::-moz-range-thumb {
 .metrics > div:first-child {
   border: 0;
 }
-.metrics span {
+.metrics .metricName {
   gap: 8px;
   font-size: 13px;
   letter-spacing: -0.15px;
@@ -614,7 +614,7 @@ dialog::backdrop,
   .metrics > div {
     padding: 0 14px;
   }
-  .metrics span {
+  .metrics .metricName {
     font-size: 12px;
     gap: 5px;
   }
@@ -831,7 +831,7 @@ dialog::backdrop,
   .toolbar .action:nth-last-child(2) svg {
     display: none;
   }
-  .metrics span {
+  .metrics .metricName {
     font-size: 11px;
   }
   .metrics > div {
@@ -1487,4 +1487,166 @@ footer.shell a:hover {
 
 .rateChoice:has(select:focus-visible) {
   outline: 2px solid var(--accent);
+}
+
+.panel .calculation {
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  margin-top: 9px;
+}
+.metrics > div {
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  min-width: 0;
+  container-type: inline-size;
+}
+.metrics .calculation {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  align-self: stretch;
+  min-width: 0;
+  gap: 4px;
+  font-size: clamp(11px, 7.6cqi, 14px);
+}
+.metrics .rule {
+  min-height: 1.6em;
+}
+.metrics .substitution {
+  color: var(--sub);
+  min-height: 2.45em;
+  display: flex;
+  align-items: center;
+}
+.metrics .answer {
+  padding-top: 2px;
+  font-size: 16px;
+  color: var(--muted);
+}
+.metrics strong {
+  font-size: clamp(17px, 12cqi, 25px);
+  color: var(--text);
+}
+.metrics small {
+  font-size: clamp(11px, 7cqi, 14px);
+}
+.metrics .metricName {
+  padding-right: 4px;
+}
+@media (min-width: 901px) and (min-height: 700px) {
+  .results > .metrics {
+    position: sticky;
+    top: 6px;
+    z-index: 3;
+  }
+  html {
+    scroll-padding-top: 192px;
+  }
+}
+.drawerMetrics {
+  display: none;
+}
+@media (max-width: 900px) {
+  .drawerMetrics {
+    display: block;
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    max-height: 36dvh;
+    overflow: auto;
+  }
+  .drawerMetrics .metrics {
+    grid-template-columns: 1fr 1fr;
+    border-radius: 0;
+    padding: 8px 0;
+    gap: 8px 0;
+    background: var(--bg);
+  }
+  .drawerMetrics .metrics > div {
+    padding: 0 7px;
+    gap: 1px;
+  }
+  .drawerMetrics .metrics .metricName {
+    font-size: 11px;
+  }
+  .drawerMetrics .metrics .calculation {
+    gap: 0;
+  }
+  .drawerMetrics .metrics svg,
+  .drawerMetrics .capture {
+    display: none;
+  }
+}
+.flowStages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  margin-top: 16px;
+  color: var(--muted);
+}
+.flowStage {
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 11px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--sub);
+}
+.flowStage svg {
+  margin: 11px auto 8px;
+  width: 100%;
+  max-width: 410px;
+}
+.flowStage text {
+  fill: var(--text);
+  font:
+    500 11px Mono,
+    monospace;
+  text-anchor: middle;
+}
+.flowTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 12px;
+}
+.flowTitle b {
+  color: var(--text);
+  font-size: 14px;
+}
+.flowStage .katex {
+  font-size: 1.15em;
+}
+@media (min-width: 901px) and (max-width: 1150px),
+  (min-width: 741px) and (max-width: 850px) {
+  .flowStages {
+    gap: 4px;
+  }
+  .flowStage {
+    padding: 8px;
+    font-size: 11px;
+  }
+  .flowTitle {
+    flex-direction: column;
+  }
+}
+@media (max-width: 740px) {
+  .flowStages {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .flowStage {
+    width: 100%;
+  }
+  .flowStages > svg {
+    transform: rotate(90deg);
+  }
+}
+aside .calculation {
+  justify-content: flex-end;
+  font-size: 12px;
 }

@@ -1,3 +1,4 @@
+import { Calculation, num } from "./Calculation";
 import { ChevronDown } from "lucide-react";
 import { useText } from "./ui";
 import { bandwidths, clocks, rateUnits, type Prefix } from "./rates";
@@ -128,7 +129,12 @@ export function RateControls({
         change={setBitRate}
       />
       <div className="rateRelation">
-        {fmt(c.rate, 3)} {u.baud} × {bits} {t("bit/symbol", "Bit/Symbol")}
+        <Calculation
+          formula={String.raw`r=R_b/b_{\mathrm{sym}}`}
+          substitution={String.raw`${num(c.rate * bits)}/${bits}`}
+          value={c.rate}
+          unit={u.baud}
+        />
       </div>
       <RateField
         label={
@@ -145,8 +151,8 @@ export function RateControls({
       />
       {requestedBand > bandLimit && (
         <div className="rateLimit">
-          {t("Simulation limit", "Simulationsgrenze")} · B ≤ 16 × r ={" "}
-          {fmt(bandLimit, 3)} {u.hz}
+          {t("Simulation limit", "Simulationsgrenze")} · B ≤ 16 × r = 16 ×{" "}
+          {fmt(c.rate, 3)} = {fmt(bandLimit, 3)} {u.hz}
         </div>
       )}
     </section>

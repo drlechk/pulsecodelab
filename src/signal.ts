@@ -99,8 +99,10 @@ function filter(x: number[], gain: (f: number) => number) {
 function propagate(tx: number[], c: Config) {
   const cut = Math.min(c.band / c.rate, SPS / 2);
   const mask = (f: number) => +(f <= cut);
-  const clean = filter(tx, mask);
-  return clean.map((v, i) => v + c.echo * at(clean, i - SPS));
+  return addEcho(filter(tx, mask), c.echo);
+}
+export function addEcho(clean: number[], echo: number) {
+  return clean.map((v, i) => v + echo * at(clean, i - SPS));
 }
 export function channel(tx: number[], c: Config) {
   return addNoise(propagate(tx, c), c);
@@ -538,6 +540,8 @@ export function pcm(p: PCM, c: Config) {
   const output = recovered.map(decode);
   const quantized = indices.map(decode);
   const error = input.map((x, i) => quantized[i] - x);
+  const inputPower = power(input),
+    errorPower = power(error);
   return {
     input,
     indices,
@@ -547,7 +551,9 @@ export function pcm(p: PCM, c: Config) {
     error,
     tone,
     link,
-    sqnr: 10 * Math.log10(power(input) / power(error)),
+    inputPower,
+    errorPower,
+    sqnr: 10 * Math.log10(inputPower / errorPower),
     alias: Math.abs(p.frequency - Math.round(p.frequency / p.fs) * p.fs),
   };
 }

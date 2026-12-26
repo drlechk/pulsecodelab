@@ -1,3 +1,4 @@
+import { SnrConversion } from "./Calculation";
 import { downloadName } from "./release";
 import { Language, Modal } from "./ui";
 import { Guide } from "./Guide";
@@ -145,6 +146,7 @@ function Eye({
           <RotateCcw size={15} />
         </button>
       </div>
+      <SnrConversion db={snr} />
     </figure>
   );
 }

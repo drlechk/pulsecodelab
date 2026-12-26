@@ -48,7 +48,15 @@ try {
   const control = (name) => page.getByLabel(name, { exact: true });
   const button = (name) => page.getByRole("button", { name, exact: true });
   const tab = (name) => page.locator("nav").getByText(name, { exact: true });
-  const values = () => page.locator(".metrics strong").allTextContents();
+  const values = () =>
+    page.locator(".results .metrics strong").allTextContents();
+  const inputs = () =>
+    page
+      .locator(".results .metrics .substitution annotation")
+      .allTextContents();
+  const flow = page.locator(".flowStages");
+  const waveform = () =>
+    flow.locator(".flowStage:last-child path").last().getAttribute("d");
   async function checkPNG(label, name) {
     const [download] = await Promise.all([
       page.waitForEvent("download", { timeout: 14000 }),
@@ -71,6 +79,45 @@ try {
     "16.3 kbit/s",
   ]);
   assert.equal(await control("Playback speed").inputValue(), "4");
+  assert.equal((await inputs()).length, 4);
+  assert.match((await inputs())[2], /10\^\{12\/10\}/);
+  await control("Signal-to-noise ratio").press("ArrowRight");
+  assert.match((await inputs())[2], /10\^\{13\/10\}/);
+  assert.equal((await values())[2], "17.56 kbit/s");
+  await control("Signal-to-noise ratio").press("ArrowLeft");
+  await control("Bandwidth slider").press("ArrowRight");
+  assert.equal((await values())[1], "9 kBd");
+  assert.match((await inputs())[2], /4\.5\\log/);
+  await control("Bandwidth slider").press("ArrowLeft");
+  await control("Repeating bits").fill("01");
+  await flow.scrollIntoViewIfNeeded();
+  await inspect("flow");
+  assert.equal(await flow.locator(".flowStage").count(), 3);
+  assert.deepEqual(
+    await flow.locator(".flowStage:first-child text").allTextContents(),
+    ["0", "1", "0", "1", "0", "1"],
+  );
+  assert.deepEqual(
+    await flow.locator(".flowStage:nth-child(3) text").allTextContents(),
+    ["-1", "1", "-1", "1", "-1", "1"],
+  );
+  await button("Next codeword").click();
+  assert.equal(
+    await page.locator(".symbolReadout .navBits b").innerText(),
+    "#10",
+  );
+  const sinc = await waveform();
+  await control("Pulse shape").selectOption("rect");
+  assert.notEqual(await waveform(), sinc);
+  await checkPNG("Save PNG · Signal flow graph", "exp-flow");
+  await button("Reset parameters").click();
+  await control("Noise model").selectOption("white");
+  await control("Noise density").press("Home");
+  await inspect("density");
+  await control("Noise model").selectOption("uniform");
+  await control("Peak noise").press("Home");
+  assert.equal((await values())[2], "∞ kbit/s");
+  await button("Reset parameters").click();
   await button("Mega").click();
   assert.deepEqual((await values()).slice(0, 3), [
     "4 Mbit/s",
@@ -101,6 +148,8 @@ try {
   );
   await control("Bandwidth per axis").selectOption("12.5");
   assert.equal((await values())[0], "100 Mbit/s");
+  assert.match((await inputs())[0], /log_2 64/);
+  assert.match((await inputs())[2], /2\\cdot 12\.5/);
   assert.match(await page.locator(".iqInfo").innerText(), /25 MHz/);
   await control("Modulation").selectOption("qam16");
   assert.ok(
@@ -220,11 +269,16 @@ try {
   await inspect("de");
   await control("Beispiel").selectOption("narrow");
   assert.equal((await values())[3], "50,00 %");
+  assert.equal((await values())[2], "—");
   await inspect("narrow");
   await tab("Impulsformung").click();
   await button("Mega").click();
   assert.equal((await values())[1], "250 ns");
   await inspect("pulse");
+  assert.deepEqual(
+    await flow.locator(".flowStage:first-child text").allTextContents(),
+    ["0", "1"],
+  );
   await control("Impulsform").selectOption("rc");
   await control("Roll-off α").press("End");
   await tab("PCM").click();
@@ -234,6 +288,10 @@ try {
   await control("Symbolrate").selectOption("16");
   assert.equal(await control("Abtastrate").inputValue(), "8");
   await inspect("pcm");
+  assert.match((await inputs())[0], /4\\cdot 8/);
+  const oldSqnr = (await inputs())[2];
+  await control("Amplitude").press("ArrowLeft");
+  assert.notEqual((await inputs())[2], oldSqnr);
   await control("Quantisierung").selectOption("mu");
   await control("Sinusfrequenz").press("End");
   await page.getByText(/Aliasing oder/).waitFor();
@@ -241,6 +299,11 @@ try {
   await control("Symbolrate").selectOption("100");
   assert.equal((await values())[0], "100 Mbit/s");
   await inspect("line");
+  assert.match(await flow.innerText(), /Manchester/);
+  assert.match(
+    await flow.locator(".flowStage:nth-child(3) text").first().textContent(),
+    /^(1\/-1|-1\/1)$/,
+  );
   await control("Leitungscode").selectOption("AMI");
   await tab("Übertragung").click();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -254,6 +317,8 @@ try {
   await inspect("mobile-pam");
   await tab("QAM").click();
   await inspect("mobile-iq");
+  await flow.scrollIntoViewIfNeeded();
+  await inspect("mobile-flow");
   await page.reload();
   await button("Auf Englisch umschalten").waitFor();
   assert.equal(await page.locator("html").getAttribute("data-theme"), "light");

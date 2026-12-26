@@ -1,3 +1,5 @@
+import { SnrConversion } from "./Calculation";
+import { Metrics } from "./Metrics";
 import { RateControls } from "./RateControls";
 import { rateUnits, type Prefix } from "./rates";
 import { Capture } from "./Capture";
@@ -17,14 +19,10 @@ import {
   Play,
   Pause,
   Layers,
-  ChartNoAxesColumn,
-  ScanLine,
   Radio,
   Waypoints,
   Binary,
   ChartSpline,
-  ChartNoAxesCombined,
-  Orbit,
   Globe,
   PanelLeft,
   X,
@@ -43,17 +41,7 @@ import {
   type Code,
   SPS,
 } from "./signal";
-import {
-  Language,
-  useText,
-  Select,
-  Slider,
-  Group,
-  Button,
-  Modal,
-  Metrics,
-  type Metric,
-} from "./ui";
+import { Language, useText, Select, Slider, Group, Button, Modal } from "./ui";
 import { Constellation } from "./Constellation";
 import { Wave } from "./Wave";
 import { advanceNoise, freshNoise } from "./noise";
@@ -218,53 +206,16 @@ function Lab({
     t("Quadrature amplitude modulation", "Quadraturamplitudenmodulation"),
   ];
   const stats = iq ?? z;
-  const metrics: Metric[] = [
-    [Binary, t("Bit rate", "Bitrate"), fmt(c.rate * stats.bits), u.bps],
-    [
-      Activity,
-      t("Nyquist rate", "Nyquist-Rate"),
-      fmt(2 * c.band),
-      u.baud,
-      c.rate > 2 * c.band ? "!" : "",
-    ],
-    [
-      ChartNoAxesCombined,
-      c.noise === "uniform"
-        ? t("AWGN capacity", "AWGN-Kapazität")
-        : t("Channel capacity", "Kanalkapazität"),
-      fmt(stats.capacity),
-      u.bps,
-      c.rate * stats.bits > stats.capacity && c.noise !== "uniform" ? "!" : "",
-    ],
-    [
-      ScanLine,
-      t("Bit error rate", "Bitfehlerrate"),
-      (stats.ber * 100).toFixed(2).replace(".", t(".", ",")),
-      "%",
-      stats.errors ? "!" : "",
-    ],
-  ];
-  if (pulse)
-    metrics.splice(
-      0,
-      4,
-      [Activity, t("Pulse rate", "Impulsrate"), fmt(c.rate, 3), u.baud],
-      [Orbit, t("Period T", "Periode T"), fmt(1000 / c.rate), u.shortTime],
-      metrics[1],
-      [ChartSpline, t("Minimum B", "Minimales B"), fmt(c.rate / 2), u.hz],
-    );
-  if (pcmData)
-    metrics.splice(
-      1,
-      2,
-      [Activity, t("Symbol rate", "Symbolrate"), fmt(c.rate, 3), u.baud],
-      [
-        ChartNoAxesColumn,
-        t("Quantization SQNR", "Quantisierungs-SQNR"),
-        fmt(pcmData.sqnr),
-        "dB",
-      ],
-    );
+  const metrics = (
+    <Metrics
+      c={c}
+      z={stats}
+      pulse={pulse}
+      line={line}
+      source={p}
+      pcmData={pcmData}
+    />
+  );
   const pamChoices: [string, string][] = [2, 4, 8, 16].map((m) => [
     String(m),
     m + "-PAM  ·  " + m + t(" levels", " Pegel"),
@@ -482,6 +433,7 @@ function Lab({
                 set={(snr) => modify({ snr })}
               />
             )}
+            {c.noise === "gauss" && stats.S > 0 && <SnrConversion db={c.snr} />}
             {c.noise === "white" && (
               <Slider
                 label={t("Noise density", "Rauschdichte")}
@@ -690,9 +642,10 @@ function Lab({
           {mobile && <div className="shade" onClick={() => setMobile(false)} />}
           <aside className={"card " + (mobile ? "visible" : "")}>
             {settings}
+            {mobile && <div className="drawerMetrics">{metrics}</div>}
           </aside>
           <div className="results">
-            <Metrics items={metrics} />
+            {metrics}
             {pulse ? (
               <Pulses c={c} />
             ) : (
@@ -724,6 +677,7 @@ function Lab({
                         />
                       )}
                       <Wave
+                        source={isPCM ? p : undefined}
                         axis={iq ? axis : undefined}
                         target={iq ? target : undefined}
                         onInspect={pcmData ? setPoint : undefined}
@@ -731,7 +685,7 @@ function Lab({
                         iq={iq}
                         redrawNoise={redrawNoise}
                         z={z}
-                        c={c}
+                        c={parameters}
                         code={line ? code : undefined}
                         playing={playing}
                         run={run}
@@ -753,7 +707,7 @@ function Lab({
                 {!line && (
                   <Decisions axis={iq ? axis : undefined} z={z} c={c} />
                 )}
-                <Capacity z={stats} c={c} />
+                <Capacity z={stats} c={c} line={line} />
               </>
             )}
           </div>
